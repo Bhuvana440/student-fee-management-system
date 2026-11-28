@@ -27,7 +27,7 @@ The application combines PHP, MySQL, and Python-based OCR processing to reduce m
 - Fee status tracking and management.
 - Dashboard for viewing payment information.
 
-## 🛠️ Technologies Used
+##  Technologies Used
 
 | Technology | Purpose |
 |---|---|
@@ -53,7 +53,7 @@ The application combines PHP, MySQL, and Python-based OCR processing to reduce m
 
 ---
 
-# 🚀 How to Download and Run the Project
+#  How to Download and Run the Project
 
 Follow these instructions to run the project on your local computer.
 
@@ -231,7 +231,7 @@ The application should now be accessible locally.
 
 ---
 
-# 📂 Project Components
+#  Project Components
 
 The application consists of the following major components:
 
