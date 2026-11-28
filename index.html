@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@2.1.5/dist/tesseract.min.js"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Fee Management — UTR Slip Form</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+            margin: 0;
+            padding: 28px 14px;
+            background-color: #f4f6f8;
+            font-family: "Segoe UI", Arial, sans-serif;
+            color: #1f2937;
+        }
+        .container {
+            width: min(580px, 100%);
+            background: #fff;
+            padding: 26px;
+            border-radius: 12px;
+            box-shadow: 0 8px 26px rgba(0, 0, 0, 0.08);
+        }
+        .header-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 10px;
+        }
+        h1 { margin: 0; font-size: 1.4rem; }
+        .admin-link {
+            font-size: 0.85rem;
+            color: #2563eb;
+            text-decoration: none;
+            font-weight: 600;
+        }
+        .admin-link:hover { text-decoration: underline; }
+        .sample-row {
+            font-size: 0.8rem;
+            color: #4b5563;
+            margin-bottom: 12px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            align-items: center;
+        }
+        .sample-chip {
+            padding: 3px 9px;
+            border-radius: 999px;
+            border: 1px solid #d1d5db;
+            background: #f9fafb;
+            color: #1f2937;
+            cursor: pointer;
+            font-size: 0.78rem;
+            width: auto;
+            margin: 0;
+        }
+        .sample-chip:hover { border-color: #16a34a; color: #15803d; }
+        form { display: flex; flex-direction: column; }
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+        @media (max-width: 520px) {
+            .grid-2 { grid-template-columns: 1fr; }
+        }
+        label { display: block; font-weight: 600; font-size: 0.86rem; margin-top: 10px; }
+        .reg-row { display: flex; gap: 8px; margin-top: 5px; }
+        .reg-row input { flex: 1; margin: 0; }
+        .reg-row button { width: auto; margin: 0; padding: 8px 14px; background: #2563eb; }
+        .reg-row button:hover { background: #1d4ed8; }
+        input, select, button {
+            margin: 5px 0 4px;
+            padding: 9px 11px;
+            width: 100%;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            font-size: 0.94rem;
+            background: #fff;
+        }
+        button {
+            background-color: #16a34a;
+            color: white;
+            cursor: pointer;
+            border: none;
+            font-weight: 600;
+            margin-top: 10px;
+        }
+        button:hover { background-color: #15803d; }
+        .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 6px; }
+        .btn-secondary { background-color: #0284c7; }
+        .btn-secondary:hover { background-color: #0369a1; }
+        #loading { margin-top: 10px; color: #b45309; font-weight: 600; display: none; }
+        #statusBox {
+            margin-top: 14px;
+            padding: 10px 12px;
+            border-radius: 6px;
+            display: none;
+            font-size: 0.9rem;
+        }
+        #statusBox.ok { display: block; background: #dcfce7; color: #166534; border: 1px solid #bbf7d0; }
+        #statusBox.err { display: block; background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
+        #utrList { list-style-type: none; padding: 0; margin: 6px 0 0; }
+        #utrList li { padding: 3px 0; font-family: monospace; font-size: 0.9rem; }
+        #verificationSection {
+            display: none;
+            margin-top: 16px;
+            padding: 14px;
+            border-radius: 8px;
+            background: #f9fafb;
+            border: 1px solid #e5e7eb;
+        }
+        #verificationSection h3 { margin: 0 0 8px; font-size: 1rem; }
+        #verificationSection p { margin: 4px 0; font-size: 0.9rem; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header-row">
+            <h1>UTR Slip &amp; Fee Portal</h1>
+            <a class="admin-link" href="login.html">Admin Login &rarr;</a>
+        </div>
+
+        <div class="sample-row">
+            <span>Quick Fill Sample:</span>
+            <button type="button" class="sample-chip" data-sample-reg="22FE1A4349">22FE1A4349</button>
+            <button type="button" class="sample-chip" data-sample-reg="22FE1A4363">22FE1A4363</button>
+            <button type="button" class="sample-chip" data-sample-reg="22FE1A4344">22FE1A4344</button>
+        </div>
+
+        <form id="uploadForm" enctype="multipart/form-data" method="POST" action="upload.php">
+            <label for="reg_number">Registration Number</label>
+            <div class="reg-row">
+                <input type="text" id="reg_number" name="reg_number" placeholder="Enter Reg No or pick a sample above" required>
+                <button type="button" id="fetchStudentBtn">Lookup</button>
+            </div>
+
+            <div class="grid-2">
+                <div>
+                    <label for="name">Student Name</label>
+                    <input type="text" id="name" name="name" placeholder="Full Name" required>
+                </div>
+                <div>
+                    <label for="branch">Branch</label>
+                    <input type="text" id="branch" name="branch" placeholder="e.g., CAI / CSE" required>
+                </div>
+            </div>
+
+            <div class="grid-2">
+                <div>
+                    <label for="semester">Semester</label>
+                    <input type="text" id="semester" name="semester" placeholder="e.g., 3-2 / 4-1" required>
+                </div>
+                <div>
+                    <label for="student_type">Student Type</label>
+                    <select id="student_type" name="student_type">
+                        <option value="Convener-fullReimbursement">Convener-fullReimbursement</option>
+                        <option value="Management">Management</option>
+                        <option value="spot">spot</option>
+                        <option value="Day Scholar">Day Scholar</option>
+                        <option value="Hosteler">Hosteler</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="grid-2">
+                <div>
+                    <label for="fee_type">Fee Type</label>
+                    <select id="fee_type" name="fee_type">
+                        <option value="Admission fee">Admission fee</option>
+                        <option value="Tuition fee">Tuition fee</option>
+                        <option value="Hostel Fee">Hostel Fee</option>
+                        <option value="Exam Fee">Exam Fee</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="phone">Phone Number</label>
+                    <input type="text" id="phone" name="phone" placeholder="10-digit mobile">
+                </div>
+            </div>
+
+            <div class="grid-2">
+                <div>
+                    <label for="amount">Total Fee Amount</label>
+                    <input type="number" step="0.01" min="1" id="amount" name="amount" placeholder="e.g., 65000" required>
+                </div>
+                <div>
+                    <label for="PaidAmount">Paid Amount</label>
+                    <input type="number" step="0.01" min="1" id="PaidAmount" name="PaidAmount" placeholder="Amount paid" required>
+                </div>
+            </div>
+
+            <label for="imageInput">Upload UTR Slip Image</label>
+            <input type="file" id="imageInput" name="images[]" accept="image/*" required>
+
+            <label for="manualUtr">Extracted / Verified UTR Number</label>
+            <input type="text" id="manualUtr" name="manual_utr" placeholder="Click CHECK (OCR) or enter UTR number">
+
+            <div id="utrDisplay">
+                <ul id="utrList"></ul>
+            </div>
+
+            <div class="btn-row">
+                <button type="button" id="checkButton" class="btn-secondary">CHECK (OCR)</button>
+                <button type="button" id="verifyButton" class="btn-secondary">VERIFY BALANCE</button>
+            </div>
+
+            <button type="submit" id="submitBtn">SUBMIT PAYMENT SLIP</button>
+        </form>
+
+        <div id="loading">Running OCR on slip image, please wait...</div>
+        <div id="statusBox" role="status" aria-live="polite"></div>
+
+        <div id="verificationSection">
+            <h3>Payment Verification Summary</h3>
+            <p><strong>Paid Amount:</strong> <span id="PaidAmountDisplay"></span></p>
+            <p><strong>Due Amount:</strong> <span id="dueAmountDisplay"></span></p>
+            <p><strong>UTR Number:</strong> <span id="utrVerifiedDisplay"></span></p>
+            <p><strong>Timestamp:</strong> <span id="transactionTimeDisplay"></span></p>
+        </div>
+    </div>
+
+    <script src="app_store.js"></script>
+    <script>
+        const statusBox = document.getElementById("statusBox");
+        function showStatus(msg, isError = false) {
+            statusBox.textContent = msg;
+            statusBox.className = isError ? "err" : "ok";
+        }
+
+        function setSelectOrFallback(selectId, value) {
+            const sel = document.getElementById(selectId);
+            if (!sel || !value) return;
+            const match = Array.from(sel.options).find((o) => o.value === value);
+            if (!match) {
+                const opt = document.createElement("option");
+                opt.value = value;
+                opt.textContent = value;
+                sel.appendChild(opt);
+            }
+            sel.value = value;
+        }
+
+        function populateStudentFields(data) {
+            document.getElementById("name").value = data.name || "";
+            document.getElementById("branch").value = data.branch || "";
+            document.getElementById("semester").value = data.semester || "";
+            setSelectOrFallback("student_type", data.student_type);
+            setSelectOrFallback("fee_type", data.fee_type);
+            document.getElementById("amount").value = data.amount || "";
+            document.getElementById("phone").value = data.phone || "";
+            if (data.utr_number) document.getElementById("manualUtr").value = data.utr_number;
+        }
+
+        function readFileAsDataUrl(file) {
+            return new Promise((resolve) => {
+                if (!file || file.size > 400000) {
+                    resolve("");
+                    return;
+                }
+                const reader = new FileReader();
+                reader.onload = () => resolve(typeof reader.result === "string" ? reader.result : "");
+                reader.onerror = () => resolve("");
+                reader.readAsDataURL(file);
+            });
+        }
+
+        async function fetchStudentDetails(showNotFoundMsg = true) {
+            const regNumber = document.getElementById("reg_number").value.trim();
+            if (!regNumber) return;
+
+            if (!window.SFMS.isStaticOnlyHost()) {
+                try {
+                    const res = await fetch(`get_student.php?reg_number=${encodeURIComponent(regNumber)}`);
+                    const text = await res.text();
+                    let data = null;
+                    try { data = JSON.parse(text); } catch { data = null; }
+                    if (data && !data.error) {
+                        populateStudentFields(data);
+                        showStatus(`Loaded student record for ${regNumber}. You can edit or submit payment below.`);
+                        return;
+                    }
+                    if (data && data.error && showNotFoundMsg) {
+                        showStatus(`New registration number (${regNumber}) — enter student details below and submit.`);
+                        return;
+                    }
+                } catch {
+                    // Fall through to browser store
+                }
+            }
+
+            const localStudent = window.SFMS.getStudent(regNumber);
+            if (localStudent) {
+                populateStudentFields(localStudent);
+                showStatus(`Loaded student record for ${regNumber}. You can edit or submit payment below.`);
+            } else if (showNotFoundMsg) {
+                showStatus(`New registration number (${regNumber}) — enter student details below and submit.`);
+            }
+        }
+
+        document.getElementById("fetchStudentBtn").addEventListener("click", () => fetchStudentDetails(true));
+
+        document.querySelectorAll("[data-sample-reg]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+                document.getElementById("reg_number").value = btn.getAttribute("data-sample-reg");
+                fetchStudentDetails(false);
+            });
+        });
+
+        document.getElementById("checkButton").addEventListener("click", async () => {
+            const imageInput = document.getElementById("imageInput");
+            if (!imageInput.files.length) {
+                showStatus("Please select a payment slip image first.", true);
+                return;
+            }
+
+            document.getElementById("loading").style.display = "block";
+            const utrList = document.getElementById("utrList");
+            utrList.innerHTML = "";
+
+            try {
+                if (typeof Tesseract === "undefined") {
+                    throw new Error("Tesseract OCR script unavailable offline. Enter UTR manually below.");
+                }
+                const file = imageInput.files[0];
+                const { data: { text } } = await Tesseract.recognize(file, "eng");
+                const utrMatch = text.match(/(?:UTR|utr|Ref|REF)\s*[:\-#]?\s*([A-Za-z0-9]{6,})/);
+                const extracted = utrMatch ? utrMatch[1] : "";
+
+                if (extracted) {
+                    document.getElementById("manualUtr").value = extracted;
+                    const li = document.createElement("li");
+                    li.textContent = `OCR Extracted: ${extracted}`;
+                    utrList.appendChild(li);
+                    showStatus(`UTR extracted: ${extracted}`);
+                } else {
+                    showStatus("Could not auto-detect UTR from image. Please type the UTR number manually.", true);
+                }
+            } catch (err) {
+                showStatus(err.message || "OCR unavailable. Please enter UTR manually.", true);
+            } finally {
+                document.getElementById("loading").style.display = "none";
+            }
+        });
+
+        document.getElementById("verifyButton").addEventListener("click", async () => {
+            const regNumber = document.getElementById("reg_number").value.trim();
+            const paidAmount = parseFloat(document.getElementById("PaidAmount").value) || 0;
+            const totalAmount = parseFloat(document.getElementById("amount").value) || 0;
+            const dueAmount = Math.max(0, totalAmount - paidAmount);
+            const utr = document.getElementById("manualUtr").value.trim() || "Not entered";
+
+            document.getElementById("PaidAmountDisplay").textContent = paidAmount.toFixed(2);
+            document.getElementById("dueAmountDisplay").textContent = dueAmount.toFixed(2);
+            document.getElementById("utrVerifiedDisplay").textContent = utr;
+            document.getElementById("transactionTimeDisplay").textContent = new Date().toLocaleString();
+            document.getElementById("verificationSection").style.display = "block";
+
+            if (regNumber && !window.SFMS.isStaticOnlyHost()) {
+                try {
+                    const res = await fetch(`verify.php?reg_number=${encodeURIComponent(regNumber)}`);
+                    const data = await res.json();
+                    if (res.ok && !data.error && data.uploaded_at) {
+                        document.getElementById("PaidAmountDisplay").textContent = Number(data.PaidAmount).toFixed(2);
+                        document.getElementById("dueAmountDisplay").textContent = Number(data.due_amount).toFixed(2);
+                        document.getElementById("utrVerifiedDisplay").textContent = `${data.utr_number || utr} (${data.verification_status})`;
+                        document.getElementById("transactionTimeDisplay").textContent = data.uploaded_at;
+                        return;
+                    }
+                } catch {
+                    // Fall through to local store
+                }
+            }
+
+            if (regNumber) {
+                const localStudent = window.SFMS.getStudent(regNumber);
+                if (localStudent && localStudent.uploaded_at) {
+                    document.getElementById("PaidAmountDisplay").textContent = Number(localStudent.PaidAmount).toFixed(2);
+                    document.getElementById("dueAmountDisplay").textContent = Number(localStudent.due_amount).toFixed(2);
+                    document.getElementById("utrVerifiedDisplay").textContent = `${localStudent.utr_number || utr} (${localStudent.verification_status})`;
+                    document.getElementById("transactionTimeDisplay").textContent = localStudent.uploaded_at;
+                }
+            }
+        });
+
+        async function saveToBrowserStore(utrVal) {
+            const file = document.getElementById("imageInput").files[0];
+            const imageDataUrl = await readFileAsDataUrl(file);
+            const saved = window.SFMS.upsertSubmission({
+                reg_number: document.getElementById("reg_number").value.trim(),
+                name: document.getElementById("name").value.trim(),
+                branch: document.getElementById("branch").value.trim(),
+                semester: document.getElementById("semester").value.trim(),
+                student_type: document.getElementById("student_type").value,
+                fee_type: document.getElementById("fee_type").value,
+                phone: document.getElementById("phone").value.trim(),
+                amount: document.getElementById("amount").value,
+                PaidAmount: document.getElementById("PaidAmount").value,
+                utr_number: utrVal,
+                image_data_url: imageDataUrl
+            });
+            showStatus(`Payment slip uploaded successfully! UTR: ${saved.utr_number} | Due: ${Number(saved.due_amount).toFixed(2)}`);
+            document.getElementById("PaidAmountDisplay").textContent = Number(saved.PaidAmount).toFixed(2);
+            document.getElementById("dueAmountDisplay").textContent = Number(saved.due_amount).toFixed(2);
+            document.getElementById("utrVerifiedDisplay").textContent = `${saved.utr_number} (Submitted)`;
+            document.getElementById("transactionTimeDisplay").textContent = saved.uploaded_at;
+            document.getElementById("verificationSection").style.display = "block";
+        }
+
+        document.getElementById("uploadForm").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const submitBtn = document.getElementById("submitBtn");
+            const utrVal = document.getElementById("manualUtr").value.trim();
+            if (!utrVal) {
+                showStatus("Please run CHECK (OCR) or type the UTR number before submitting.", true);
+                return;
+            }
+
+            submitBtn.disabled = true;
+            submitBtn.textContent = "Submitting...";
+
+            try {
+                if (window.SFMS.isStaticOnlyHost()) {
+                    await saveToBrowserStore(utrVal);
+                    return;
+                }
+
+                const formData = new FormData(e.target);
+                const res = await fetch("upload.php", { method: "POST", body: formData });
+                const rawText = await res.text();
+                let data = null;
+                try { data = JSON.parse(rawText); } catch { data = null; }
+
+                if (res.status === 404 || res.status === 405 || rawText.includes("<?php")) {
+                    await saveToBrowserStore(utrVal);
+                    return;
+                }
+
+                if (data && res.ok && data.success) {
+                    showStatus(`${data.success} UTR: ${data.utr_number} | Due: ${Number(data.due_amount).toFixed(2)}`);
+                    document.getElementById("PaidAmountDisplay").textContent = Number(data.paid_amount).toFixed(2);
+                    document.getElementById("dueAmountDisplay").textContent = Number(data.due_amount).toFixed(2);
+                    document.getElementById("utrVerifiedDisplay").textContent = `${data.utr_number} (Submitted)`;
+                    document.getElementById("transactionTimeDisplay").textContent = data.uploaded_at;
+                    document.getElementById("verificationSection").style.display = "block";
+                } else if (data && data.error) {
+                    showStatus(data.error, true);
+                } else {
+                    await saveToBrowserStore(utrVal);
+                }
+            } catch {
+                await saveToBrowserStore(utrVal);
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = "SUBMIT PAYMENT SLIP";
+            }
+        });
+    </script>
+</body>
+</html>
